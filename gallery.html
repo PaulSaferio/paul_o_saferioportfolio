@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paul Saferio - Design Gallery</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#0f0f23;color:#f8fafc;line-height:1.6}
+.wrap{max-width:1200px;margin:0 auto;padding:2rem}
+a.back{color:#60a5fa;text-decoration:none;font-weight:bold}
+h1{font-size:clamp(2rem,5vw,3.2rem);color:#60a5fa;margin:1.5rem 0 1rem;line-height:1.2}
+.filters{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2rem}
+.filters button{background:none;color:#f8fafc;border:1px solid #64748b;border-radius:25px;padding:.45rem 1.1rem;cursor:pointer;font:inherit}
+.filters button[aria-pressed="true"]{background:#f59e0b;border-color:#f59e0b;color:#0f0f23;font-weight:bold}
+.grid{columns:3 280px;column-gap:1.25rem}
+.item{display:block;width:100%;break-inside:avoid;margin-bottom:1.25rem;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:zoom-in}
+.item img{display:block;width:100%;height:auto;border-radius:10px}
+.item span{display:block;padding:.5rem 0;font-weight:bold}
+button:focus-visible,a:focus-visible{outline:3px solid #4ade80;outline-offset:3px}
+dialog{width:100%;height:100%;max-width:100%;max-height:100%;border:0;background:rgba(5,5,15,.96);color:#f8fafc;padding:3.5rem 1rem 1rem}
+dialog[open]{display:flex;flex-direction:column;align-items:center;gap:1rem}
+dialog img{max-width:100%;min-height:0;flex:1;object-fit:contain}
+.controls{display:flex;gap:1rem;align-items:center}
+dialog button{background:#f59e0b;color:#0f0f23;border:0;border-radius:25px;padding:.5rem 1.2rem;font-weight:bold;cursor:pointer}
+#close{position:absolute;top:1rem;right:1rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="graphics.html#portfolio">Back to graphics page</a>
+  <h1>Design gallery</h1>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<dialog id="viewer" aria-label="Design viewer">
+  <button id="close">Close</button>
+  <img id="big" src="" alt="">
+  <p id="caption"></p>
+  <a id="pdf" target="_blank" rel="noopener" style="color:#60a5fa" hidden>Open full PDF</a>
+  <div class="controls">
+    <button id="prev">Previous</button>
+    <button id="next">Next</button>
+  </div>
+</dialog>
+
+<script>
+// ADD YOUR WORK HERE: one line per design
+// For a PDF, "file" is the preview image and "pdf" is the full document, e.g.
+// { file: "profile.jpg", pdf: "profile.pdf", title: "Company profile", category: "Print" },
+const designs = [
+  { file: "tech.jpeg",   title: "Brand identity",      category: "Branding" },
+  { file: "gift.jpeg",   title: "Branded merchandise", category: "Branding" },
+  { file: "menu.jpeg",   title: "Food menu",           category: "Print" },
+  { file: "report.jpeg", title: "Annual report",       category: "Print" },
+  { file: "urban.jpeg",  title: "Social media posts",  category: "Social media" },
+  { file: "app.jpeg",    title: "Mobile app screens",  category: "UI/UX" }
+];
+
+const $ = id => document.getElementById(id);
+let shown = designs, current = 0;
+
+function render(category) {
+  shown = category === "All" ? designs : designs.filter(d => d.category === category);
+  $("grid").replaceChildren(...shown.map((d, i) => {
+    const b = document.createElement("button");
+    b.className = "item";
+    const img = document.createElement("img");
+    img.src = d.file; img.alt = d.title; img.loading = "lazy";
+    const label = document.createElement("span");
+    label.textContent = d.title;
+    b.append(img, label);
+    b.onclick = () => { show(i); $("viewer").showModal(); };
+    return b;
+  }));
+  [...$("filters").children].forEach(b => b.setAttribute("aria-pressed", b.textContent === category));
+}
+
+function show(i) {
+  current = (i + shown.length) % shown.length;
+  const d = shown[current];
+  $("big").src = d.file; $("big").alt = d.title;
+  $("pdf").hidden = !d.pdf;
+  if (d.pdf) $("pdf").href = d.pdf;
+  $("caption").textContent = d.title + " (" + (current + 1) + " of " + shown.length + ")";
+}
+
+["All", ...new Set(designs.map(d => d.category))].forEach(c => {
+  const b = document.createElement("button");
+  b.textContent = c;
+  b.onclick = () => render(c);
+  $("filters").append(b);
+});
+
+$("close").onclick = () => $("viewer").close();
+$("prev").onclick = () => show(current - 1);
+$("next").onclick = () => show(current + 1);
+document.addEventListener("keydown", e => {
+  if (!$("viewer").open) return;
+  if (e.key === "ArrowLeft") show(current - 1);
+  if (e.key === "ArrowRight") show(current + 1);
+});
+render("All");
+</script>
+</body>
+</html>
