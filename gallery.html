@@ -24,6 +24,7 @@ dialog img{max-width:100%;min-height:0;flex:1;object-fit:contain}
 .controls{display:flex;gap:1rem;align-items:center}
 dialog button{background:#f59e0b;color:#0f0f23;border:0;border-radius:25px;padding:.5rem 1.2rem;font-weight:bold;cursor:pointer}
 #close{position:absolute;top:1rem;right:1rem}
+.pdfcard{padding:2.5rem 1rem;border:1px solid #64748b;border-radius:10px;text-align:center;text-decoration:none;font-weight:bold;cursor:pointer}
 </style>
 </head>
 <body>
@@ -51,9 +52,6 @@ dialog button{background:#f59e0b;color:#0f0f23;border:0;border-radius:25px;paddi
 // { file: "profile.jpg", pdf: "profile.pdf", title: "Company profile", category: "Print" },
 const designs = [
   { file: "tech.jpeg",   title: "Brand identity",      category: "Branding" },
-  { file: "marlavic_business_c.pdf",   title: "Business Card",      category: "Cards" },
-  { file: "plinth2.pdf",   title: "Business Card",      category: "Cards" },
-  { file: "bScards.pdf",   title: "Business Card",      category: "Cards" },
   { file: "gift.jpeg",   title: "Branded merchandise", category: "Branding" },
   { file: "menu.jpeg",   title: "Food menu",           category: "Print" },
   { file: "report.jpeg", title: "Annual report",       category: "Print" },
@@ -64,9 +62,19 @@ const designs = [
 const $ = id => document.getElementById(id);
 let shown = designs, current = 0;
 
+const isPdf = name => name.toLowerCase().endsWith(".pdf");
+const images = () => shown.filter(d => !isPdf(d.file));
+
 function render(category) {
   shown = category === "All" ? designs : designs.filter(d => d.category === category);
-  $("grid").replaceChildren(...shown.map((d, i) => {
+  $("grid").replaceChildren(...shown.map(d => {
+    if (isPdf(d.file)) {
+      const a = document.createElement("a");
+      a.className = "item pdfcard";
+      a.href = d.file; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = d.title + " (open PDF)";
+      return a;
+    }
     const b = document.createElement("button");
     b.className = "item";
     const img = document.createElement("img");
@@ -74,19 +82,20 @@ function render(category) {
     const label = document.createElement("span");
     label.textContent = d.title;
     b.append(img, label);
-    b.onclick = () => { show(i); $("viewer").showModal(); };
+    b.onclick = () => { show(images().indexOf(d)); $("viewer").showModal(); };
     return b;
   }));
   [...$("filters").children].forEach(b => b.setAttribute("aria-pressed", b.textContent === category));
 }
 
 function show(i) {
-  current = (i + shown.length) % shown.length;
-  const d = shown[current];
+  const list = images();
+  current = (i + list.length) % list.length;
+  const d = list[current];
   $("big").src = d.file; $("big").alt = d.title;
   $("pdf").hidden = !d.pdf;
   if (d.pdf) $("pdf").href = d.pdf;
-  $("caption").textContent = d.title + " (" + (current + 1) + " of " + shown.length + ")";
+  $("caption").textContent = d.title + " (" + (current + 1) + " of " + list.length + ")";
 }
 
 ["All", ...new Set(designs.map(d => d.category))].forEach(c => {
